@@ -1,0 +1,34 @@
+name: build-modmenu
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: build dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 -isysroot "$SDK" -miphoneos-version-min=14.0 \
+            -O2 -fobjc-arc -fmodules -dynamiclib \
+            -framework Foundation -framework UIKit -framework CoreGraphics \
+            -undefined dynamic_lookup \
+            -install_name @executable_path/Frameworks/ModMenu.dylib \
+            ModMenu.m inline_hook.c -o ModMenu.dylib
+          codesign -f -s - ModMenu.dylib || true
+          ls -l ModMenu.dylib
+          base64 -i ModMenu.dylib -o ModMenu.dylib.b64
+          wc -c ModMenu.dylib ModMenu.dylib.b64
+      - name: commit artifact
+        run: |
+          git config user.name  "modmenu-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add ModMenu.dylib.b64
+          git commit -m "build: ModMenu.dylib (b64)" || echo "no change"
+          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModMenu-dylib
+          path: ModMenu.dylib
