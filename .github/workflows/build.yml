@@ -18,23 +18,18 @@ jobs:
             clang -target arm64-apple-ios14.0 -O2 -dynamiclib -fuse-ld=lld \
               -Wl,-undefined,dynamic_lookup -Wl,-platform_version,ios,14.0,14.0 \
               -Wl,-install_name,@executable_path/Frameworks/ModMenu.dylib \
-              build.c -o ModMenu.dylib
+              build.c -o ModMenu.dylib 2>&1
             echo "exit=$?"
-            ls -l ModMenu.dylib
-            xxd ModMenu.dylib | head -2
-          } > build.log 2>&1
-          cat build.log
-      - name: commit artifact
+            ls -l ModMenu.dylib 2>&1
+            if [ -f ModMenu.dylib ]; then base64 -w0 ModMenu.dylib > ModMenu.dylib.b64; wc -c ModMenu.dylib.b64; fi
+          } > build.log
+          tail -c 3000 build.log
+      - name: report
         if: always()
         run: |
           git config user.name  "modmenu-bot"
           git config user.email "bot@users.noreply.github.com"
-          if [ -f ModMenu.dylib ]; then
-            base64 -w0 ModMenu.dylib > ModMenu.dylib.b64
-            git add -f ModMenu.dylib.b64
-            git commit -m "build: ModMenu.dylib" || echo "no change"
-          else
-            LOG=$(base64 -w0 build.log 2>/dev/null | head -c 3000)
-            git commit --allow-empty -m "log:$LOG" || echo "no change"
-          fi
-          git push
+          [ -f ModMenu.dylib.b64 ] && git add -f ModMenu.dylib.b64
+          LOG=$(tail -c 2500 build.log | base64 -w0 | head -c 2400)
+          git commit --allow-empty -m "ci:$LOG"
+          git push origin HEAD:main
