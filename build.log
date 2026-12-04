@@ -1,0 +1,27 @@
+mod.c:113:38: error: call to undeclared function 'MSG'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  113 |     MSG(void, l, S("setTextColor:"), MSG(id, C("UIColor"), S("whiteColor")));
+      |                                      ^
+mod.c:113:42: error: unexpected type name 'id': expected expression
+  113 |     MSG(void, l, S("setTextColor:"), MSG(id, C("UIColor"), S("whiteColor")));
+      |                                          ^
+mod.c:114:37: error: unexpected type name 'id': expected expression
+  114 |     MSG(void, l, S("setFont:"), MSG(id, C("UIFont"), S("systemFontOfSize:"), size));
+      |                                     ^
+mod.c:123:9: error: call to undeclared function 'MSG'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  123 |         MSG(id, C("UIColor"), S("colorWithRed:green:blue:alpha:"), 0.9, 0.25, 0.55, 1.0));
+      |         ^
+mod.c:123:13: error: unexpected type name 'id': expected expression
+  123 |         MSG(id, C("UIColor"), S("colorWithRed:green:blue:alpha:"), 0.9, 0.25, 0.55, 1.0));
+      |             ^
+mod.c:141:46: error: call to undeclared function 'MSG'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+  141 |     MSG(void, win, S("setBackgroundColor:"), MSG(id, C("UIColor"), S("clearColor")));
+      |                                              ^
+mod.c:141:50: error: unexpected type name 'id': expected expression
+  141 |     MSG(void, win, S("setBackgroundColor:"), MSG(id, C("UIColor"), S("clearColor")));
+      |                                                  ^
+mod.c:151:13: error: unexpected type name 'id': expected expression
+  151 |         MSG(id, C("UIColor"), S("colorWithWhite:alpha:"), 0.06, 0.9));
+      |             ^
+8 errors generated.
+exit=1
+ls: cannot access 'ModMenu.dylib': No such file or directory
