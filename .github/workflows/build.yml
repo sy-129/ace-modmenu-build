@@ -13,23 +13,21 @@ jobs:
         run: |
           set +e
           {
-            printf '#define MSG(ret, o, sel, ...) ((ret(*)(id, SEL, ...))objc_msgSend)((id)(o), (SEL)(sel), ##__VA_ARGS__)\n' > build.c
-            cat mod.c >> build.c
-            clang -target arm64-apple-ios14.0 -O2 -dynamiclib -fuse-ld=lld \
+            clang -target arm64-apple-ios14.0 -O2 -nostdlib -dynamiclib -fuse-ld=lld \
               -Wl,-undefined,dynamic_lookup -Wl,-platform_version,ios,14.0,14.0 \
               -Wl,-install_name,@executable_path/Frameworks/ModMenu.dylib \
-              build.c -o ModMenu.dylib 2>&1
+              mod.c -o ModMenu.dylib 2>&1
             echo "exit=$?"
             ls -l ModMenu.dylib 2>&1
             if [ -f ModMenu.dylib ]; then base64 -w0 ModMenu.dylib > ModMenu.dylib.b64; wc -c ModMenu.dylib.b64; fi
           } > build.log
-          tail -c 3000 build.log
+          tail -c 2000 build.log
       - name: report
         if: always()
         run: |
           git config user.name  "modmenu-bot"
           git config user.email "bot@users.noreply.github.com"
           [ -f ModMenu.dylib.b64 ] && git add -f ModMenu.dylib.b64
-          LOG=$(tail -c 2500 build.log | base64 -w0 | head -c 2400)
+          LOG=$(tail -c 1200 build.log | base64 -w0 | head -c 1800)
           git commit --allow-empty -m "ci:$LOG"
           git push origin HEAD:main
