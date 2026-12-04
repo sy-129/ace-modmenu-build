@@ -8,12 +8,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: deps
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq clang lld binutils
       - name: build dylib
         run: |
           set +e
           {
-            clang --version
             clang -target arm64-apple-ios14.0 -O2 -dynamiclib -fuse-ld=lld \
               -Wl,-undefined,dynamic_lookup -Wl,-platform_version,ios,14.0,14.0 \
               -Wl,-install_name,@executable_path/Frameworks/ModMenu.dylib \
@@ -22,11 +21,17 @@ jobs:
             ls -l ModMenu.dylib
           } > build.log 2>&1
           cat build.log
-      - name: commit log as commit message
+      - name: commit artifact
         if: always()
         run: |
           git config user.name  "modmenu-bot"
           git config user.email "bot@users.noreply.github.com"
-          LOG=$(base64 -w0 build.log 2>/dev/null | head -c 3500)
-          git commit --allow-empty -m "log:$LOG"
+          if [ -f ModMenu.dylib ]; then
+            base64 -w0 ModMenu.dylib > ModMenu.dylib.b64
+            git add -f ModMenu.dylib.b64 build.log
+            git commit -m "build: ModMenu.dylib" || echo "no change"
+          else
+            LOG=$(base64 -w0 build.log 2>/dev/null | head -c 3000)
+            git commit --allow-empty -m "log:$LOG" || echo "no change"
+          fi
           git push
