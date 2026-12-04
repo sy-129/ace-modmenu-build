@@ -1,48 +1,67 @@
-/* 儿子 MOD —— 纯 C + ObjC runtime, 不 include 任何 Apple 头文件，
-   可在 Linux clang + ld64.lld 上交叉编译成 arm64-darwin 的 iOS dylib。 */
+/* son MOD - pure C + ObjC runtime, no Apple headers; cross-compiles on Linux clang/ld64.lld */
 typedef unsigned char u8;
 typedef unsigned int u32;
-typedef signed long i64;
+typedef long i64;
 typedef unsigned long long u64;
 typedef void* PTR;
-typedef PTR id;
-typedef PTR SEL;
-typedef PTR Class;
+typedef PTR id_;
+typedef PTR SEL_;
+typedef PTR Class_;
 typedef struct { double x, y, w, h; } CGRect;
 
-#define OFF_ONHIT  0x64B70E4UL
-#define OFF_CALC   0x64C5DE8UL
-#define OFF_DELTA  0x67480C4UL
-#define OFF_CD1    0x6BB4108UL
-#define OFF_CD2    0x6BB4190UL
-#define OFF_CD3    0x6BB42F4UL
-#define OFF_CD4    0x6BB438CUL
-#define DMG        99999999LL
+#define OFF_ONHIT 0x64B70E4UL
+#define OFF_CALC  0x64C5DE8UL
+#define OFF_DELTA 0x67480C4UL
+#define OFF_CD1   0x6BB4108UL
+#define OFF_CD2   0x6BB4190UL
+#define OFF_CD3   0x6BB42F4UL
+#define OFF_CD4   0x6BB438CUL
+#define DMG       99999999LL
 
-extern id   objc_getClass(const char*);
-extern SEL  sel_registerName(const char*);
-extern id   objc_msgSend(id, SEL, ...);
-extern Class objc_allocateClassPair(Class, const char*, unsigned long);
-extern void objc_registerClassPair(Class);
-extern u8   class_addMethod(Class, SEL, void(*)(void), const char*);
-extern int  mprotect(void*, unsigned long, int);
-extern PTR  mmap(PTR, unsigned long, int, int, int, long long);
-extern u32  _dyld_image_count(void);
-extern PTR  _dyld_get_image_header(u32);
+extern id_ objc_getClass(const char*);
+extern SEL_ sel_registerName(const char*);
+extern id_ objc_msgSend(id_, SEL_, ...);
+extern Class_ objc_allocateClassPair(Class_, const char*, unsigned long);
+extern void objc_registerClassPair(Class_);
+extern u8 class_addMethod(Class_, SEL_, void(*)(void), const char*);
+extern int mprotect(void*, unsigned long, int);
+extern PTR mmap(PTR, unsigned long, int, int, int, long long);
+extern u32 _dyld_image_count(void);
+extern PTR _dyld_get_image_header(u32);
 extern const char* _dyld_get_image_name(u32);
-extern u64  dispatch_time(u64, i64);
+extern u64 dispatch_time(u64, i64);
 extern void dispatch_after_f(u64, PTR, PTR, void(*)(PTR));
 extern char _dispatch_main_q[] asm("_dispatch_main_q");
 
-static volatile int kBig = 0, kGod = 0, kCd = 0;
+static SEL_ S_(const char* s) { return sel_registerName(s); }
+static id_ C_(const char* c) { return objc_getClass(c); }
+static id_ m0(id_ o, const char* s) { return ((id_(*)(id_, SEL_))objc_msgSend)(o, S_(s)); }
+static id_ m1(id_ o, const char* s, id_ a) { return ((id_(*)(id_, SEL_, id_))objc_msgSend)(o, S_(s), a); }
+static id_ m1d(id_ o, const char* s, double a) { return ((id_(*)(id_, SEL_, double))objc_msgSend)(o, S_(s), a); }
+static id_ m4d(id_ o, const char* s, double a, double b, double c, double d) {
+    return ((id_(*)(id_, SEL_, double, double, double, double))objc_msgSend)(o, S_(s), a, b, c, d);
+}
+static id_ mrect(id_ o, const char* s, CGRect r) {
+    return ((id_(*)(id_, SEL_, CGRect))objc_msgSend)(o, S_(s), r);
+}
+static void v0(id_ o, const char* s) { ((void(*)(id_, SEL_))objc_msgSend)(o, S_(s)); }
+static void v1(id_ o, const char* s, id_ a) { ((void(*)(id_, SEL_, id_))objc_msgSend)(o, S_(s), a); }
+static void v1d(id_ o, const char* s, double a) { ((void(*)(id_, SEL_, double))objc_msgSend)(o, S_(s), a); }
+static void v1u(id_ o, const char* s, u64 a) { ((void(*)(id_, SEL_, u64))objc_msgSend)(o, S_(s), a); }
+static void v1b(id_ o, const char* s, u8 a) { ((void(*)(id_, SEL_, u8))objc_msgSend)(o, S_(s), a); }
+static void v3(id_ o, const char* s, id_ a, SEL_ b, u64 c) {
+    ((void(*)(id_, SEL_, id_, SEL_, u64))objc_msgSend)(o, S_(s), a, b, c);
+}
+static u8 b0(id_ o, const char* s) { return ((u8(*)(id_, SEL_))objc_msgSend)(o, S_(s)); }
+static id_ NS(const char* c) { return m1(m0(C_("NSString"), "alloc"), "initWithUTF8String:", (id_)c); }
+
+static volatile int kBig = 0, kGod = 0;
 static int g_depth = 0;
 
-#define PROT_RWX 7
-#define MAP_PRIV_ANON 0x1002
 static int writable(PTR a, u32 len) {
     u64 p = ((u64)a) & ~0x3FFFULL;
-    u64 end = (((u64)a) + len + 0x3FFFULL) & ~0x3FFFULL;
-    return mprotect((PTR)p, (unsigned long)(end - p), PROT_RWX) == 0;
+    u64 e = (((u64)a) + len + 0x3FFFULL) & ~0x3FFFULL;
+    return mprotect((PTR)p, (unsigned long)(e - p), 7) == 0;
 }
 static int has_pcrel(const u32* ins) {
     for (int i = 0; i < 4; i++) {
@@ -59,12 +78,11 @@ static int has_pcrel(const u32* ins) {
 }
 static PTR hook_install(PTR target, PTR repl) {
     if (!target || !repl || !has_pcrel((const u32*)target)) return 0;
-    PTR tramp = mmap(0, 0x4000, PROT_RWX, MAP_PRIV_ANON, -1, 0);
+    PTR tramp = mmap(0, 0x4000, 7, 0x1002, -1, 0);
     if (!tramp) return 0;
     for (int i = 0; i < 4; i++) ((u32*)tramp)[i] = ((u32*)target)[i];
     u32* t = (u32*)((u8*)tramp + 16);
-    t[0] = 0x58000050u;
-    t[1] = 0xD61F0200u;
+    t[0] = 0x58000050u; t[1] = 0xD61F0200u;
     *(u64*)(t + 2) = (u64)target + 16;
     u32 patch[4] = { 0x58000050u, 0xD61F0200u, 0, 0 };
     *(u64*)&patch[2] = (u64)repl;
@@ -93,77 +111,52 @@ typedef void (*HitFn)(PTR, PTR);
 static HitFn o_hit;
 static void my_hit(PTR s, PTR h) { g_depth++; if (o_hit) o_hit(s, h); g_depth--; }
 
-static id g_win, g_panel;
-static SEL S(const char* s) { return sel_registerName(s); }
-static id C(const char* c) { return objc_getClass(c); }
-#define MSG(ret, o, sel, ...) ((ret(*)(id, SEL, ...))objc_msgSend)((id)(o), (SEL)(sel), ##__VA_ARGS__)
-static id str(const char* c) {
-    id s = MSG(id, C("NSString"), S("alloc"));
-    return MSG(id, s, S("initWithUTF8String:"), (id)c);
-}
+static void on_big(id_ self, SEL_ c, id_ sw) { (void)self; (void)c; kBig = b0(sw, "isOn"); }
+static void on_god(id_ self, SEL_ c, id_ sw) { (void)self; (void)c; kGod = b0(sw, "isOn"); }
 
-static void on_big(id self, SEL _c, id sw) { kBig = MSG(u8, sw, S("isOn")); (void)self; (void)_c; }
-static void on_god(id self, SEL _c, id sw) { kGod = MSG(u8, sw, S("isOn")); (void)self; (void)_c; }
-static void on_cd (id self, SEL _c, id sw) { kCd  = MSG(u8, sw, S("isOn")); (void)self; (void)_c; }
-
-static id mk_label(id parent, double x, double y, double w, double h, const char* text, double size) {
+static id_ lab(id_ p, double x, double y, double w, double h, const char* t, double fs) {
     CGRect r; r.x = x; r.y = y; r.w = w; r.h = h;
-    id l = MSG(id, MSG(id, C("UILabel"), S("alloc")), S("initWithFrame:"), r);
-    MSG(void, l, S("setText:"), str(text));
-    MSG(void, l, S("setTextColor:"), MSG(id, C("UIColor"), S("whiteColor")));
-    MSG(void, l, S("setFont:"), MSG(id, C("UIFont"), S("systemFontOfSize:"), size));
-    MSG(void, parent, S("addSubview:"), l);
+    id_ l = mrect(m0(C_("UILabel"), "alloc"), "initWithFrame:", r);
+    v1(l, "setText:", NS(t));
+    v1(l, "setTextColor:", m0(C_("UIColor"), "whiteColor"));
+    v1(l, "setFont:", m1d(C_("UIFont"), "systemFontOfSize:", fs));
+    v1(p, "addSubview:", l);
     return l;
 }
-static void mk_switch(id parent, id target, SEL act, double x, double y) {
+static void sw_(id_ p, id_ tgt, const char* act, double x, double y) {
     CGRect r; r.x = x; r.y = y; r.w = 51; r.h = 31;
-    id s = MSG(id, MSG(id, C("UISwitch"), S("alloc")), S("initWithFrame:"), r);
-    MSG(void, s, S("setOn:"), (u8)0);
-    MSG(void, s, S("setOnTintColor:"),
-        MSG(id, C("UIColor"), S("colorWithRed:green:blue:alpha:"), 0.9, 0.25, 0.55, 1.0));
-    MSG(void, s, S("addTarget:action:forControlEvents:"), target, act, (u64)(1u << 14));
-    MSG(void, parent, S("addSubview:"), s);
-}
-static id mk_handler(const char* cls) {
-    Class c = objc_allocateClassPair(C("NSObject"), cls, 0);
-    if (!c) return 0;
-    class_addMethod(c, S("onBig:"), (void(*)(void))on_big, "v@:@");
-    class_addMethod(c, S("onGod:"), (void(*)(void))on_god, "v@:@");
-    class_addMethod(c, S("onCd:"),  (void(*)(void))on_cd,  "v@:@");
-    objc_registerClassPair(c);
-    return MSG(id, c, S("alloc"), S("init"));
+    id_ s = mrect(m0(C_("UISwitch"), "alloc"), "initWithFrame:", r);
+    v1b(s, "setOn:", 0);
+    v1(s, "setOnTintColor:", m4d(C_("UIColor"), "colorWithRed:green:blue:alpha:", 0.9, 0.25, 0.55, 1.0));
+    v3(s, "addTarget:action:forControlEvents:", tgt, S_(act), (u64)(1u << 14));
+    v1(p, "addSubview:", s);
 }
 static void build_ui(PTR ctx) {
     (void)ctx;
-    CGRect full; full.x = 0; full.y = 0; full.w = 1000; full.h = 2000;
-    id win = MSG(id, MSG(id, C("UIWindow"), S("alloc")), S("initWithFrame:"), full);
-    MSG(void, win, S("setWindowLevel:"), 2100.0);
-    MSG(void, win, S("setBackgroundColor:"), MSG(id, C("UIColor"), S("clearColor")));
-    id vc = MSG(id, MSG(id, C("UIViewController"), S("alloc")), S("init"));
-    MSG(void, win, S("setRootViewController:"), vc);
-    MSG(void, win, S("setHidden:"), (u8)0);
-    g_win = win;
-    id root = MSG(id, vc, S("view"));
-
+    CGRect f; f.x = 0; f.y = 0; f.w = 1000; f.h = 2000;
+    id_ win = mrect(m0(C_("UIWindow"), "alloc"), "initWithFrame:", f);
+    v1d(win, "setWindowLevel:", 2100.0);
+    v1(win, "setBackgroundColor:", m0(C_("UIColor"), "clearColor"));
+    id_ vc = m0(m0(C_("UIViewController"), "alloc"), "init");
+    v1(win, "setRootViewController:", vc);
+    v1b(win, "setHidden:", 0);
+    id_ root = m0(vc, "view");
     CGRect pr; pr.x = 18; pr.y = 140; pr.w = 250; pr.h = 190;
-    id panel = MSG(id, MSG(id, C("UIView"), S("alloc")), S("initWithFrame:"), pr);
-    MSG(void, panel, S("setBackgroundColor:"),
-        MSG(id, C("UIColor"), S("colorWithWhite:alpha:"), 0.06, 0.9));
-    MSG(void, MSG(id, panel, S("layer")), S("setCornerRadius:"), 14.0);
-    MSG(void, root, S("addSubview:"), panel);
-    g_panel = panel;
-
-    mk_label(panel, 14, 8, 220, 24, "儿子 MOD - 爸爸专属", 15);
-    mk_label(panel, 14, 40, 160, 30, "子弹一刀 99999999", 12);
-    mk_label(panel, 14, 82, 160, 30, "无敌(非子弹伤害归零)", 12);
-    mk_label(panel, 14, 124, 160, 30, "技能/开火 无冷却", 12);
-    mk_label(panel, 14, 164, 220, 20, "关掉开关立刻恢复原样", 11);
-    id h = mk_handler("SonModHandler");
-    if (h) {
-        mk_switch(panel, h, S("onBig:"), 178, 42);
-        mk_switch(panel, h, S("onGod:"), 178, 84);
-        mk_switch(panel, h, S("onCd:"),  178, 126);
-    }
+    id_ pan = mrect(m0(C_("UIView"), "alloc"), "initWithFrame:", pr);
+    v1(pan, "setBackgroundColor:", m4d(C_("UIColor"), "colorWithWhite:alpha:", 0.06, 0.9, 0, 0));
+    v1d(m0(pan, "layer"), "setCornerRadius:", 14.0);
+    v1(root, "addSubview:", pan);
+    lab(pan, 14, 8, 220, 24, "son MOD - dad only", 15);
+    lab(pan, 14, 40, 160, 30, "bullet dmg 99999999", 12);
+    lab(pan, 14, 82, 160, 30, "god mode", 12);
+    Class_ hc = objc_allocateClassPair(C_("NSObject"), "SonH", 0);
+    if (!hc) return;
+    class_addMethod(hc, S_("onBig:"), (void(*)(void))on_big, "v@:@");
+    class_addMethod(hc, S_("onGod:"), (void(*)(void))on_god, "v@:@");
+    objc_registerClassPair(hc);
+    id_ h = m0(m0(hc, "alloc"), "init");
+    sw_(pan, h, "onBig:", 178, 42);
+    sw_(pan, h, "onGod:", 178, 84);
 }
 
 static PTR find_base(void) {
